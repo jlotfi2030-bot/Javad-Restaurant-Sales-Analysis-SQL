@@ -106,6 +106,8 @@ To optimize analytics and reporting performance, the project implements a Star S
 
 Each dimension is populated with distinct values from the cleaned dataset, and the fact table is loaded with all dimensional keys properly resolved.
 
+Grain: one row per order. Price_INR is additive (SUM); Rating is averaged (AVG), never summed; Rating_Count sums the number of ratings.
+
 ---
 
 ## 📈 Key Performance Indicators (KPIs)

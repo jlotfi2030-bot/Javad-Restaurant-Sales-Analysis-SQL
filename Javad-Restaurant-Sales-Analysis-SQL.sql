@@ -1,40 +1,10 @@
 /********************************************************************
 -- Project: Javad Restaurant Sales Analysis (SQL)
--- FIXED VERSION — prepared Nov 2026 during a GitHub portfolio audit.
--- Base: Javad-Restaurant-Sales-Analysis-SQL.sql (Jan 2026).
--- All analysis logic and results are Javad's; only the items below
--- were corrected. Do NOT overwrite the original until reviewed.
+-- Author: Javad Lotfi
+-- SQL Server / T-SQL: data cleaning and validation, star-schema
+-- dimensional modeling, fact-table load, KPIs and sales analysis.
 --
--- Fixes in this version:
---  1. Typos: "Cleanig" > "Cleaning", "chek" > "check",
---     "Quater" > "Quarter" (column + all references),
---     "null_categorye" > "null_category", "SELECt" > "SELECT",
---     "TABELES" > "TABLES", "SEction" > "Section".
---  2. BUG — "Most Ordered Dishes": the join read
---     ON f.dish_id = f.dish_id (always true, so every fact row joined
---     to every dish and the counts were wrong). Fixed to
---     ON d.dish_id = f.dish_id.
---  3. BUG — price buckets: the old CASE had 300-399 then ELSE '500+',
---     so orders priced 400-499 were counted as 500+. Added the
---     400-499 bucket (matches the README: Under 100, 100-199,
---     200-299, 300-399, 400-499, 500+).
---  4. BUG — "Total Revenue (INR Million)": the old query divided by
---     100,000, which gives lakhs, not millions. Now divides by
---     1,000,000 so the label is correct.
---  5. "Top 10 restaurant by orders" actually ranked by revenue
---     (SUM of price). Changed to COUNT(*) so it ranks by orders,
---     as the heading says.
---  6. Trend queries (monthly / quarterly / yearly) ordered by
---     volume descending, which hides the trend. They now order
---     chronologically (year, month / quarter).
---  7. Duplicate detection: the old GROUP BY / PARTITION BY omitted
---     Order_Date, so two identical orders on different dates were
---     treated as duplicates. Order_Date is now part of the key.
---  8. Blank-string check: the old check only caught a single space
---     (' '). It now catches empty strings too (TRIM(...) = '').
---     NULLs are still covered by the null check above it.
---
--- How to run (SQL Server / T-SQL):
+-- How to run:
 --  1. Create / restore the source table [Javad's Store 1_Data] with
 --     columns: State, City, Order_Date, Restaurant_Name, Location,
 --     Category, Dish_Name, Price_INR, Rating, Rating_Count.
@@ -85,6 +55,8 @@ State, City, Order_Date, Restaurant_Name, Location, Category, Dish_Name, Price_I
 HAVING COUNT(*) > 1;
 
 --Delete Duplication
+-- Note: rows in a partition are identical on every column, so any one
+-- of them is an equally valid keeper; ORDER BY (SELECT NULL) keeps one.
 WITH CTE AS (
 Select *, ROW_NUMBER() Over(
 		PARTITION BY State, City, Order_Date, Restaurant_Name, Location, Category, Dish_Name, Price_INR, Rating, Rating_Count
@@ -286,6 +258,12 @@ JOIN dim_location l ON f.location_id = l.location_id
 JOIN dim_restaurant r ON f.restaurant_id = r.restaurant_id
 JOIN dim_category c ON f.category_id = c.category_id
 JOIN dim_dish di ON f.dish_id = di.dish_id;
+
+
+-- Row-count validation: the fact load uses INNER JOINs, so a source
+-- row with no matching dimension is dropped silently. Compare the counts.
+SELECT COUNT(*) AS Source_Rows FROM [Javad's Store 1_Data];
+SELECT COUNT(*) AS Fact_Rows FROM fact_javad_orders;
 
 
 /********************************************************************
